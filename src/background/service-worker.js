@@ -221,14 +221,33 @@ ext.runtime.onInstalled.addListener(async () => {
       title: '打开素笺历史与本地目录设置',
       contexts: ['action']
     });
+    ext.contextMenus.create({
+      id: 'pc-clip-selection',
+      title: '用素笺剪藏选中内容',
+      contexts: ['selection']
+    });
   } catch {
     // Ignore if menu creation is unsupported
   }
 });
 
-ext.contextMenus?.onClicked.addListener(async (info) => {
+ext.contextMenus?.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'pc-open-manager') {
     await ext.tabs.create({ url: ext.runtime.getURL('ui/manager.html') });
+  } else if (info.menuItemId === 'pc-clip-selection' && tab?.id && !isRestrictedUrl(tab.url)) {
+    try {
+      await ext.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['content/extractor.js', 'content/picker.js', 'content/host-overlay.js']
+      });
+      await ext.tabs.sendMessage(tab.id, {
+        type: 'PC_OPEN_CLIPPER',
+        mode: 'selection',
+        forceOpen: true
+      });
+    } catch (err) {
+      console.warn('PureClip selection clip failed:', err?.message || err);
+    }
   }
 });
 

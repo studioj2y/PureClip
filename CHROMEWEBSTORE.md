@@ -15,7 +15,7 @@ PureClip · 素笺是一款注重本地隐私与阅读美感的网页剪藏扩�
 
 核心功能：
 • 实时页面提纯：在当前网页直接提取已完成渲染的正文内容（支持登录后与展开后的页面），自动过滤广告、推荐栏、评论区与干扰脚本。
-• 三种截取方式：智能识别正文、鼠标悬停框选页面区块（支持多选拼接与扩大/缩小选区），以及仅剪藏鼠标涂黑选中的内容。
+• 三种截取方式：智能识别正文、鼠标悬停框选页面区块（支持多选拼接与扩大/缩小选区），以及交互式划选网页任意文字或图片（并支持划选后右键一键剪藏）。
 • 高可读性排版：内置纯白省墨、素笺护眼、夜间深色主题，自由切换字体、字号、行距、页边距，并可一键开关图片、代码块与原文溯源信息头。
 • 重点高亮与备注：在阅读视图中直接用三色荧光笔划重点，或在顶部写下个人备注，随文一并归档或打印。
 • 三种格式与分类保存：支持单文件离线 HTML（图片内嵌永不裂图）、Markdown（自动整理配图文件夹）与高清矢量 PDF 打印导出；可绑定本地总目录按分类子文件夹一键归档。
@@ -47,7 +47,7 @@ Chinese (Simplified)
 | `scripting` | permissions | Injects the on-demand article extractor, interactive block picker, and isolated reading overlay into the current webpage when activated by the user. |
 | `storage` | permissions | Stores user typography preferences, custom category folder names, and local clip history entries on the user's device. |
 | `downloads` | permissions | Saves exported offline HTML, Markdown, and image assets into organized category subfolders or prompts a "Save As" file dialog. |
-| `contextMenus` | permissions | Adds an entry on the extension toolbar icon's right-click menu to open the clip history and local folder settings page. |
+| `contextMenus` | permissions | Adds an entry on the extension toolbar icon's right-click menu to open clip history/settings, and a "Clip selection with PureClip" item when right-clicking selected webpage text. |
 | `<all_urls>` | host_permissions | Allows fetching cross-origin or hotlink-protected article images inside the extension background context with user credentials so saved offline files display images reliably, and enables checking tab URLs against local clip history for duplicate reminders. |
 
 ## Privacy & Data Use

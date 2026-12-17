@@ -67,12 +67,13 @@
       article: initialArticle,
       prevDocOverflow,
       prevBodyOverflow,
+      isSubPicking: false,
       onMessage: null,
       onKeyDown: null
     };
 
     state.onKeyDown = (e) => {
-      if (e.key === 'Escape' && overlayState) {
+      if (e.key === 'Escape' && overlayState && !state.isSubPicking) {
         closeOverlay();
       }
     };
@@ -100,38 +101,57 @@
           break;
         }
         case 'PC_SWITCH_MODE': {
-          if (msg.mode === 'picker') {
+          const hideForPageAction = () => {
+            state.isSubPicking = true;
             host.style.display = 'none';
             document.documentElement.style.overflow = prevDocOverflow;
             if (document.body) document.body.style.overflow = prevBodyOverflow;
+          };
+          const restoreOverlay = () => {
+            state.isSubPicking = false;
+            host.style.display = 'block';
+            document.documentElement.style.overflow = 'hidden';
+            if (document.body) document.body.style.overflow = 'hidden';
+          };
 
+          if (msg.mode === 'picker') {
+            hideForPageAction();
             ns.picker.startPicker({
               onConfirm: async (elements) => {
-                host.style.display = 'block';
-                document.documentElement.style.overflow = 'hidden';
-                if (document.body) document.body.style.overflow = 'hidden';
+                restoreOverlay();
                 const nextArticle = await ns.extractor.extract({ mode: 'picker', elements });
                 state.article = nextArticle;
                 reply({ type: 'PC_ARTICLE_READY', article: nextArticle });
               },
               onCancel: () => {
-                host.style.display = 'block';
-                document.documentElement.style.overflow = 'hidden';
-                if (document.body) document.body.style.overflow = 'hidden';
+                restoreOverlay();
+              }
+            });
+          } else if (msg.mode === 'selection') {
+            hideForPageAction();
+            ns.picker.startTextSelector({
+              onConfirm: async () => {
+                restoreOverlay();
+                const nextArticle = await ns.extractor.extract({ mode: 'selection' });
+                if (nextArticle?.emptySelection) {
+                  reply({
+                    type: 'PC_TOAST',
+                    level: 'warn',
+                    text: '未检测到有效划选内容，请重试或使用「框选区域」。'
+                  });
+                } else {
+                  state.article = nextArticle;
+                  reply({ type: 'PC_ARTICLE_READY', article: nextArticle });
+                }
+              },
+              onCancel: () => {
+                restoreOverlay();
               }
             });
           } else {
             const nextArticle = await ns.extractor.extract({ mode: msg.mode });
-            if (nextArticle?.emptySelection) {
-              reply({
-                type: 'PC_TOAST',
-                level: 'warn',
-                text: '当前网页未检测到涂黑选中的内容，请先用鼠标涂黑一段文字，或切换为「框选区域」。'
-              });
-            } else {
-              state.article = nextArticle;
-              reply({ type: 'PC_ARTICLE_READY', article: nextArticle });
-            }
+            state.article = nextArticle;
+            reply({ type: 'PC_ARTICLE_READY', article: nextArticle });
           }
           break;
         }
@@ -171,13 +191,18 @@
   ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || message.type !== 'PC_OPEN_CLIPPER') return;
     (async () => {
-      if (overlayState) {
+      if (overlayState && !message.forceOpen) {
         closeOverlay();
         sendResponse({ toggled: 'closed' });
         return;
       }
       const article = await ns.extractor.extract({ mode: message.mode || 'auto' });
-      await mountOverlay(article);
+      if (article?.emptySelection) {
+        const fallback = await ns.extractor.extract({ mode: 'article' });
+        await mountOverlay(fallback);
+      } else {
+        await mountOverlay(article);
+      }
       sendResponse({ toggled: 'opened' });
     })();
     return true;
